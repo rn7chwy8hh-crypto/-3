@@ -1,0 +1,1690 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>♨️ 아챗 남녀공용목욕탕</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    body {
+      background: #1c2530;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      overflow: hidden;
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* 입장 모달 */
+    #login-screen {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 28, 38, 0.92);
+      backdrop-filter: blur(8px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+      padding: 20px;
+    }
+    .login-card {
+      background: #fffdf9;
+      border-radius: 24px;
+      padding: 28px 24px;
+      width: 100%;
+      max-width: 360px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+      text-align: center;
+      border: 3px solid #ffd59e;
+    }
+    .login-card h1 {
+      font-size: 24px;
+      color: #d9534f;
+      margin-bottom: 6px;
+    }
+    .login-card p {
+      font-size: 13px;
+      color: #777;
+      margin-bottom: 20px;
+    }
+    .form-group {
+      text-align: left;
+      margin-bottom: 16px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: #444;
+      margin-bottom: 6px;
+    }
+    .form-group input[type="text"] {
+      width: 100%;
+      padding: 12px 14px;
+      border: 2px solid #e2e8f0;
+      border-radius: 12px;
+      font-size: 15px;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .form-group input[type="text"]:focus {
+      border-color: #ff9f43;
+    }
+    .gender-options {
+      display: flex;
+      gap: 10px;
+    }
+    .gender-btn {
+      flex: 1;
+      padding: 11px;
+      border: 2px solid #e2e8f0;
+      border-radius: 12px;
+      background: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      color: #555;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .gender-btn.active.male {
+      background: #e3f2fd;
+      border-color: #2196f3;
+      color: #1565c0;
+    }
+    .gender-btn.active.female {
+      background: #fce4ec;
+      border-color: #e91e63;
+      color: #ad1457;
+    }
+    .color-options {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .color-dot {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 3px solid #cbd5e1;
+      cursor: pointer;
+      transition: transform 0.15s;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+    .color-dot.active {
+      border-color: #222;
+      transform: scale(1.15);
+    }
+    #enter-btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #ff7e5f, #feb47b);
+      color: white;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 6px;
+      box-shadow: 0 6px 15px rgba(255, 126, 95, 0.35);
+    }
+    #enter-btn:active { transform: scale(0.98); }
+
+    /* 게임 화면 */
+    #game-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* 상단 정보 바 */
+    #top-bar {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      z-index: 10;
+      gap: 6px;
+    }
+    .top-right-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+    .badge {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(4px);
+      padding: 6px 11px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #333;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+      white-space: nowrap;
+    }
+    #zoom-btn {
+      background: rgba(255, 255, 255, 0.95);
+      border: 1.5px solid #ff9f43;
+      padding: 5px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #d9534f;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.14);
+      white-space: nowrap;
+    }
+    #zoom-btn.active {
+      background: #ff7e5f;
+      color: #fff;
+      border-color: #ff7e5f;
+    }
+
+    /* 채팅 로그 */
+    #chat-log {
+      position: absolute;
+      top: 52px;
+      left: 12px;
+      width: min(275px, 68vw);
+      max-height: 118px;
+      overflow-y: auto;
+      background: rgba(20, 25, 35, 0.54);
+      backdrop-filter: blur(4px);
+      border-radius: 14px;
+      padding: 8px 10px;
+      color: #fff;
+      font-size: 12px;
+      line-height: 1.4;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    #chat-log::-webkit-scrollbar { width: 4px; }
+    #chat-log::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.3); border-radius: 4px; }
+    .chat-msg { word-break: break-word; }
+    .chat-sys { color: #ffd166; font-style: italic; font-size: 11px; }
+    .chat-name { font-weight: 700; margin-right: 4px; }
+
+    /* 가상 조이스틱 (왼쪽 하단) */
+    #joystick-zone {
+      position: absolute;
+      bottom: 96px;
+      left: 18px;
+      width: 112px;
+      height: 112px;
+      z-index: 15;
+      touch-action: none;
+    }
+    #joystick-base {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.28);
+      border: 2.5px solid rgba(255, 255, 255, 0.65);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+      backdrop-filter: blur(3px);
+    }
+    #joystick-knob {
+      position: absolute;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ff7e5f, #feb47b);
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.28);
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    /* 점프 버튼 */
+    #jump-btn {
+      position: absolute;
+      bottom: 136px;
+      right: 16px;
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      border: 3px solid #ffffff;
+      background: linear-gradient(135deg, #56ab2f, #a8e063);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 900;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.24);
+      cursor: pointer;
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.15;
+      touch-action: none;
+    }
+    #jump-btn.pressed {
+      transform: scale(0.9);
+      filter: brightness(0.92);
+    }
+
+    /* 하단 컨트롤 & 채팅 입력 */
+    #bottom-ui {
+      position: absolute;
+      bottom: 10px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 10;
+    }
+    .scroll-row {
+      display: flex;
+      gap: 5px;
+      overflow-x: auto;
+      padding-bottom: 1px;
+    }
+    .scroll-row::-webkit-scrollbar { display: none; }
+
+    #action-bar {
+      justify-content: flex-end;
+      margin-left: 126px;
+      margin-right: 68px;
+    }
+    #quick-chat-bar {
+      justify-content: flex-start;
+    }
+    .act-btn {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1.5px solid #ffd59e;
+      border-radius: 18px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #333;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    }
+    .act-btn:active { transform: scale(0.94); background: #fff3e0; }
+
+    .quick-btn {
+      background: rgba(30, 41, 59, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 14px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .quick-btn:active { transform: scale(0.93); background: #ff7e5f; }
+
+    #chat-form {
+      display: flex;
+      gap: 8px;
+    }
+    #chat-input {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 20px;
+      border: none;
+      background: rgba(255, 255, 255, 0.96);
+      font-size: 14px;
+      outline: none;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    #send-btn {
+      padding: 0 18px;
+      border-radius: 20px;
+      border: none;
+      background: #ff7e5f;
+      color: white;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 입장 화면 -->
+  <div id="login-screen">
+    <div class="login-card">
+      <h1>♨️ 아챗 남녀공용목욕탕</h1>
+      <p>탕·때밀이·은밀별실 3곳에서 수다 떨자!</p>
+
+      <div class="form-group">
+        <label>닉네임</label>
+        <input type="text" id="nickname-input" placeholder="아챗 닉네임 입력 (최대 10자)" maxlength="10" />
+      </div>
+
+      <div class="form-group">
+        <label>성별</label>
+        <div class="gender-options">
+          <button type="button" class="gender-btn male active" data-gender="M">남자</button>
+          <button type="button" class="gender-btn female" data-gender="F">여자</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>양머리 수건 색상</label>
+        <div class="color-options" id="color-picker">
+          <button type="button" class="color-dot active" data-color="#ffffff" style="background:#ffffff;"></button>
+          <button type="button" class="color-dot" data-color="#ffb6c1" style="background:#ffb6c1;"></button>
+          <button type="button" class="color-dot" data-color="#ffe066" style="background:#ffe066;"></button>
+          <button type="button" class="color-dot" data-color="#a0e7e5" style="background:#a0e7e5;"></button>
+          <button type="button" class="color-dot" data-color="#cdb4db" style="background:#cdb4db;"></button>
+          <button type="button" class="color-dot" data-color="#98f5e1" style="background:#98f5e1;"></button>
+        </div>
+      </div>
+
+      <button type="button" id="enter-btn">목욕탕 입장하기 🚿</button>
+    </div>
+  </div>
+
+  <!-- 메인 게임 화면 -->
+  <div id="game-container">
+    <div id="top-bar">
+      <div class="badge" id="zone-badge">♨️ 아챗 남녀공용목욕탕</div>
+      <div class="top-right-group">
+        <button type="button" id="zoom-btn">🔭 전체보기</button>
+        <div class="badge" id="user-count">접속자 1명</div>
+      </div>
+    </div>
+
+    <canvas id="bath-canvas"></canvas>
+
+    <div id="chat-log">
+      <div class="chat-sys">목욕탕 멤버들과 다같이 대화해보세요!</div>
+    </div>
+
+    <!-- 가상 조이스틱 -->
+    <div id="joystick-zone">
+      <div id="joystick-base">
+        <div id="joystick-knob"></div>
+      </div>
+    </div>
+
+    <!-- 점프 버튼 -->
+    <button type="button" id="jump-btn">🦘<span>점프</span></button>
+
+    <div id="bottom-ui">
+      <div id="action-bar" class="scroll-row">
+        <button type="button" class="act-btn" data-action="splash">🪣 물 뿌리기</button>
+        <button type="button" class="act-btn" data-action="egg">🥚 계란 톡!</button>
+        <button type="button" class="act-btn" data-action="milk">🍌 바나나우유</button>
+        <button type="button" class="act-btn" data-action="sikhye">🥤 식혜</button>
+        <button type="button" class="act-btn" data-action="fan">🪭 부채질</button>
+        <button type="button" class="act-btn" data-action="scrub">🧼 때밀기</button>
+        <button type="button" class="act-btn" data-action="towel">🐑 양머리 탈부착</button>
+      </div>
+
+      <div id="quick-chat-bar" class="scroll-row">
+        <button type="button" class="quick-btn" data-q="ㅋㅋㅋ">ㅋㅋㅋ</button>
+        <button type="button" class="quick-btn" data-q="아 뜨거♨️">아 뜨거♨️</button>
+        <button type="button" class="quick-btn" data-q="여기 와봐👋">여기 와봐👋</button>
+        <button type="button" class="quick-btn" data-q="어디감?👀">어디감?👀</button>
+        <button type="button" class="quick-btn" data-q="등 좀 밀어줘🧼">등 좀 밀어줘🧼</button>
+      </div>
+
+      <form id="chat-form">
+        <input type="text" id="chat-input" placeholder="전체 목욕탕에 말 걸기..." maxlength="60" autocomplete="off" />
+        <button type="submit" id="send-btn">전송</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Firebase SDK (Realtime Database) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getDatabase, ref, set, update, onValue, push, remove, onDisconnect
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDJoO_RUTdaVr4cnsldGcFzjZiFbhmA4co",
+      authDomain: "achat-mokyoktang.firebaseapp.com",
+      databaseURL: "https://achat-mokyoktang-default-rtdb.firebaseio.com",
+      projectId: "achat-mokyoktang",
+      storageBucket: "achat-mokyoktang.firebasestorage.app",
+      messagingSenderId: "996412092984",
+      appId: "1:996412092984:web:2e8e589bb6b430a4926ccd",
+      measurementId: "G-ERDR5MF8HK"
+    };
+
+    const WORLD_W = 1460;
+    const WORLD_H = 920;
+    const MAX_SECRET_ROOM_USERS = 4;
+    const STALE_PLAYER_MS = 35000; // 35초 이상 신호 없으면 유령 세션으로 간주
+
+    const ZONES = {
+      hotBath: { x: 180, y: 180, w: 380, h: 240, label: "♨️ 대온탕 (42°C)" },
+      coldBath: { x: 600, y: 180, w: 240, h: 240, label: "❄️ 냉탕 (14°C)" },
+      scrubBeds: [
+        { x: 170, y: 580, w: 115, h: 58 },
+        { x: 320, y: 580, w: 115, h: 58 }
+      ],
+      snackArea: { x: 560, y: 550, w: 320, h: 160, label: "🍌 매점 평상" }
+    };
+
+    const SECRET_ROOMS = [
+      {
+        id: "clay",
+        name: "황토방",
+        emoji: "🪨",
+        x: 920, y: 150, w: 230, h: 220,
+        doorX: 1035, doorY: 370,
+        floorColor: "#d99b66",
+        wallColor: "#7f4f24",
+        curtainColor: "#8c5327",
+        tintColor: "rgba(255, 159, 67, 0.14)"
+      },
+      {
+        id: "elvan",
+        name: "맥반석방",
+        emoji: "💎",
+        x: 1190, y: 150, w: 230, h: 220,
+        doorX: 1305, doorY: 370,
+        floorColor: "#9aa5b1",
+        wallColor: "#3e4c59",
+        curtainColor: "#52606d",
+        tintColor: "rgba(188, 204, 220, 0.16)"
+      },
+      {
+        id: "salt",
+        name: "소금방",
+        emoji: "🧂",
+        x: 1055, y: 450, w: 240, h: 220,
+        doorX: 1175, doorY: 670,
+        floorColor: "#f8fafc",
+        wallColor: "#94a3b8",
+        curtainColor: "#64748b",
+        tintColor: "rgba(255, 255, 255, 0.22)"
+      }
+    ];
+
+    // 나갔다 들어와도 같은 브라우저/기기면 내 고정 ID를 재사용해 중복 유저가 쌓이지 않게 함
+    function getOrCreatePlayerId() {
+      const storageKey = "achat_mokyoktang_pid";
+      try {
+        let saved = localStorage.getItem(storageKey);
+        if (!saved) {
+          saved = "user_" + Math.random().toString(36).substring(2, 10);
+          localStorage.setItem(storageKey, saved);
+        }
+        return saved;
+      } catch (_) {
+        return "user_" + Math.random().toString(36).substring(2, 10);
+      }
+    }
+
+    const myId = getOrCreatePlayerId();
+    let me = {
+      id: myId,
+      name: "",
+      gender: "M",
+      towelColor: "#ffffff",
+      hasSheepTowel: true,
+      roomId: "public",
+      x: 520,
+      y: 490,
+      z: 0,
+      vz: 0,
+      msg: "",
+      msgRoomId: "public",
+      msgTime: 0,
+      action: "",
+      actionTime: 0,
+      lastActive: Date.now()
+    };
+
+    let players = {};
+    let allChatHistory = [];
+    let localChatHistory = [];
+    let particles = [];
+    let steamBubbles = [];
+    let keys = {};
+    let db = null;
+    let onlineMode = false;
+    let fullMapView = false;
+    let heartbeatTimer = null;
+
+    let joyVec = { x: 0, y: 0 };
+    let joyActive = false;
+    let joyPointerId = null;
+
+    let lastFullAlertRoomId = null;
+    let lastFullAlertTime = 0;
+    let prevRoomId = "public";
+
+    for (let i = 0; i < 28; i++) {
+      steamBubbles.push({
+        x: 180 + Math.random() * 370,
+        y: 180 + Math.random() * 230,
+        r: 14 + Math.random() * 22,
+        vy: -0.25 - Math.random() * 0.35,
+        alpha: 0.12 + Math.random() * 0.18
+      });
+    }
+
+    const loginScreen = document.getElementById("login-screen");
+    const nicknameInput = document.getElementById("nickname-input");
+    const enterBtn = document.getElementById("enter-btn");
+    const jumpBtn = document.getElementById("jump-btn");
+    const zoomBtn = document.getElementById("zoom-btn");
+    const zoneBadge = document.getElementById("zone-badge");
+    const canvas = document.getElementById("bath-canvas");
+    const ctx = canvas.getContext("2d");
+    const chatLog = document.getElementById("chat-log");
+    const chatForm = document.getElementById("chat-form");
+    const chatInput = document.getElementById("chat-input");
+    const userCountEl = document.getElementById("user-count");
+
+    const joyZone = document.getElementById("joystick-zone");
+    const joyBase = document.getElementById("joystick-base");
+    const joyKnob = document.getElementById("joystick-knob");
+
+    document.querySelectorAll(".gender-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".gender-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        me.gender = btn.dataset.gender;
+      });
+    });
+
+    document.querySelectorAll(".color-dot").forEach(dot => {
+      dot.addEventListener("click", () => {
+        document.querySelectorAll(".color-dot").forEach(d => d.classList.remove("active"));
+        dot.classList.add("active");
+        me.towelColor = dot.dataset.color;
+      });
+    });
+
+    zoomBtn.addEventListener("click", () => {
+      fullMapView = !fullMapView;
+      zoomBtn.classList.toggle("active", fullMapView);
+      zoomBtn.textContent = fullMapView ? "🔍 내 캐릭터 줌" : "🔭 전체보기";
+    });
+
+    function triggerJump() {
+      if (loginScreen.style.display !== "none") return;
+      if (me.z <= 2) {
+        me.vz = 8.2;
+        if (onlineMode && db) {
+          update(ref(db, `bathhouse/players/${myId}`), {
+            z: me.z,
+            vz: me.vz,
+            jumpAt: Date.now(),
+            lastActive: Date.now()
+          }).catch(() => {});
+        }
+      }
+    }
+
+    jumpBtn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      jumpBtn.classList.add("pressed");
+      triggerJump();
+    });
+    jumpBtn.addEventListener("pointerup", () => jumpBtn.classList.remove("pressed"));
+    jumpBtn.addEventListener("pointercancel", () => jumpBtn.classList.remove("pressed"));
+
+    const maxRadius = 34;
+    function updateJoystick(clientX, clientY) {
+      const rect = joyBase.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+
+      let dx = clientX - centerX;
+      let dy = clientY - centerY;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist > maxRadius) {
+        dx = (dx / dist) * maxRadius;
+        dy = (dy / dist) * maxRadius;
+      }
+
+      joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      joyVec.x = dx / maxRadius;
+      joyVec.y = dy / maxRadius;
+    }
+
+    function resetJoystick() {
+      joyActive = false;
+      joyPointerId = null;
+      joyVec.x = 0;
+      joyVec.y = 0;
+      joyKnob.style.transform = "translate(-50%, -50%)";
+    }
+
+    joyZone.addEventListener("pointerdown", (e) => {
+      if (joyActive) return;
+      e.preventDefault();
+      e.stopPropagation();
+      joyActive = true;
+      joyPointerId = e.pointerId;
+      joyZone.setPointerCapture(e.pointerId);
+      updateJoystick(e.clientX, e.clientY);
+    });
+
+    joyZone.addEventListener("pointermove", (e) => {
+      if (!joyActive || e.pointerId !== joyPointerId) return;
+      e.preventDefault();
+      updateJoystick(e.clientX, e.clientY);
+    });
+
+    joyZone.addEventListener("pointerup", (e) => {
+      if (e.pointerId === joyPointerId) resetJoystick();
+    });
+    joyZone.addEventListener("pointercancel", (e) => {
+      if (e.pointerId === joyPointerId) resetJoystick();
+    });
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth * window.devicePixelRatio;
+      canvas.height = window.innerHeight * window.devicePixelRatio;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    function getCameraTransform() {
+      const viewW = window.innerWidth;
+      const viewH = window.innerHeight;
+
+      if (fullMapView) {
+        const scaleX = (viewW - 24) / WORLD_W;
+        const scaleY = (viewH - 140) / WORLD_H;
+        const scale = Math.min(scaleX, scaleY, 1);
+        const offsetX = (viewW - WORLD_W * scale) / 2;
+        const offsetY = (viewH - WORLD_H * scale) / 2 - 15;
+        return { scale, x: -offsetX / scale, y: -offsetY / scale };
+      }
+
+      let camX = me.x - viewW / 2;
+      let camY = me.y - viewH / 2 + 30;
+      camX = Math.max(-40, Math.min(WORLD_W - viewW + 40, camX));
+      camY = Math.max(-40, Math.min(WORLD_H - viewH + 120, camY));
+      if (viewW > WORLD_W) camX = (WORLD_W - viewW) / 2;
+      if (viewH > WORLD_H) camY = (WORLD_H - viewH) / 2;
+      return { scale: 1, x: camX, y: camY };
+    }
+
+    function appendSystemChat(text) {
+      const div = document.createElement("div");
+      div.className = "chat-msg chat-sys";
+      div.textContent = text;
+      chatLog.appendChild(div);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+
+    function appendUserChat(name, gender, text, roomTag) {
+      const div = document.createElement("div");
+      div.className = "chat-msg";
+      const isFemale = gender === "F";
+      const badge = isFemale ? "♀" : "♂";
+      const color = isFemale ? "#ff8fab" : "#66b2ff";
+      const prefix = roomTag ? `<span style="color:#ffd166">[${roomTag}]</span> ` : "";
+      div.innerHTML = `${prefix}<span class="chat-name" style="color:${color}">${escapeHtml(name)} ${badge}:</span><span>${escapeHtml(text)}</span>`;
+      chatLog.appendChild(div);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+
+    function renderFilteredChats() {
+      const myRoomObj = getSecretRoomAt(me.x, me.y);
+      const currentChannel = myRoomObj ? myRoomObj.id : "public";
+      const source = onlineMode ? allChatHistory : localChatHistory;
+
+      chatLog.innerHTML = "";
+      if (myRoomObj) {
+        appendSystemChat(`[${myRoomObj.name}] 비밀 채팅방 연결됨 (이 방 멤버끼리만 보임)`);
+      }
+
+      const filtered = source
+        .filter(item => item && (item.roomId || "public") === currentChannel)
+        .sort((a, b) => (a.time || 0) - (b.time || 0))
+        .slice(-35);
+
+      filtered.forEach(item => {
+        if (item.type === "sys") {
+          appendSystemChat(item.text);
+        } else if (item.text) {
+          appendUserChat(item.name || "유저", item.gender || "M", item.text, myRoomObj ? myRoomObj.name : "");
+        }
+      });
+    }
+
+    function enterBathhouse() {
+      const rawNick = nicknameInput.value.trim();
+      me.name = rawNick || "수건러버";
+      loginScreen.style.display = "none";
+      initMultiplayer();
+    }
+
+    enterBtn.addEventListener("click", enterBathhouse);
+    nicknameInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        enterBathhouse();
+      }
+    });
+
+    function pruneStalePlayers(rawData) {
+      const now = Date.now();
+      const active = {};
+
+      Object.entries(rawData || {}).forEach(([id, p]) => {
+        if (!p || typeof p !== "object") return;
+        const lastActive = p.lastActive || 0;
+        const isExpired = id !== myId && lastActive > 0 && (now - lastActive > STALE_PLAYER_MS);
+
+        if (isExpired) {
+          if (onlineMode && db) {
+            remove(ref(db, `bathhouse/players/${id}`)).catch(() => {});
+          }
+          return;
+        }
+        active[id] = p;
+      });
+
+      return active;
+    }
+
+    function initMultiplayer() {
+      const hasValidConfig =
+        firebaseConfig.databaseURL &&
+        !firebaseConfig.databaseURL.includes("여기에_") &&
+        firebaseConfig.databaseURL.startsWith("https://");
+
+      if (!hasValidConfig) {
+        onlineMode = false;
+        userCountEl.textContent = "혼자 테스트 중";
+        localChatHistory.push({
+          type: "sys",
+          roomId: "public",
+          time: Date.now(),
+          text: "혼자 테스트 모드! firebaseConfig 넣으면 다 같이 접속돼요."
+        });
+        renderFilteredChats();
+        return;
+      }
+
+      try {
+        const app = initializeApp(firebaseConfig);
+        db = getDatabase(app);
+        onlineMode = true;
+
+        const myRef = ref(db, `bathhouse/players/${myId}`);
+        const playersRef = ref(db, `bathhouse/players`);
+        const chatRef = ref(db, `bathhouse/chats`);
+
+        me.lastActive = Date.now();
+        set(myRef, { ...me }).catch(() => {});
+        onDisconnect(myRef).remove();
+
+        if (heartbeatTimer) clearInterval(heartbeatTimer);
+        heartbeatTimer = setInterval(() => {
+          if (!onlineMode || !db || loginScreen.style.display !== "none") return;
+          const now = Date.now();
+          me.lastActive = now;
+          update(myRef, { lastActive: now }).catch(() => {});
+        }, 10000);
+
+        push(chatRef, {
+          type: "sys",
+          roomId: "public",
+          text: `${me.name}(${me.gender === "F" ? "여자 ♀" : "남자 ♂"})님이 수건을 두르고 입장했습니다!`,
+          time: Date.now()
+        }).catch(() => {});
+
+        onValue(playersRef, (snapshot) => {
+          const raw = snapshot.val() || {};
+          players = pruneStalePlayers(raw);
+          players[myId] = { ...me, lastActive: Date.now() };
+          const count = Object.keys(players).length;
+          userCountEl.textContent = `접속자 ${count}명`;
+        });
+
+        onValue(chatRef, (snapshot) => {
+          const data = snapshot.val();
+          allChatHistory = data ? Object.values(data) : [];
+          renderFilteredChats();
+        });
+      } catch (err) {
+        console.error(err);
+        onlineMode = false;
+        userCountEl.textContent = "로컬 모드";
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function sendChatMessage(rawText, saveToLog = true) {
+      const text = rawText.trim();
+      if (!text) return;
+      if (!me.name) me.name = "수건러버";
+
+      const myRoomObj = getSecretRoomAt(me.x, me.y);
+      const currentChannel = myRoomObj ? myRoomObj.id : "public";
+      const now = Date.now();
+
+      me.msg = text;
+      me.msgRoomId = currentChannel;
+      me.msgTime = now;
+      me.lastActive = now;
+
+      if (onlineMode && db) {
+        update(ref(db, `bathhouse/players/${myId}`), {
+          msg: text,
+          msgRoomId: currentChannel,
+          msgTime: now,
+          lastActive: now
+        }).catch(() => {});
+
+        if (saveToLog) {
+          const entry = {
+            type: "chat",
+            roomId: currentChannel,
+            name: me.name,
+            gender: me.gender,
+            text: text,
+            time: now
+          };
+          allChatHistory.push(entry);
+          renderFilteredChats();
+          push(ref(db, `bathhouse/chats`), entry).catch(() => {});
+        }
+      } else if (saveToLog) {
+        localChatHistory.push({
+          type: "chat",
+          roomId: currentChannel,
+          name: me.name,
+          gender: me.gender,
+          text: text,
+          time: now
+        });
+        renderFilteredChats();
+      }
+    }
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendChatMessage(chatInput.value, true);
+      chatInput.value = "";
+    });
+
+    document.querySelectorAll(".quick-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        sendChatMessage(btn.dataset.q, true);
+      });
+    });
+
+    document.querySelectorAll(".act-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const act = btn.dataset.action;
+        const now = Date.now();
+        me.lastActive = now;
+        if (act === "towel") {
+          me.hasSheepTowel = !me.hasSheepTowel;
+          if (onlineMode && db) {
+            update(ref(db, `bathhouse/players/${myId}`), {
+              hasSheepTowel: me.hasSheepTowel,
+              lastActive: now
+            }).catch(() => {});
+          }
+          return;
+        }
+        me.action = act;
+        me.actionTime = now;
+        spawnActionParticles(me.x, me.y - me.z, act);
+        if (onlineMode && db) {
+          update(ref(db, `bathhouse/players/${myId}`), {
+            action: act,
+            actionTime: me.actionTime,
+            lastActive: now
+          }).catch(() => {});
+        }
+      });
+    });
+
+    function spawnActionParticles(x, y, act) {
+      if (act === "splash") {
+        for (let i = 0; i < 16; i++) {
+          const angle = (Math.PI * 2 * i) / 16;
+          const spd = 2 + Math.random() * 3;
+          particles.push({
+            x, y: y - 10,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd - 1.5,
+            life: 32,
+            type: "water"
+          });
+        }
+      } else if (act === "egg") {
+        particles.push({ x, y: y - 55, vx: 0, vy: -0.6, life: 45, type: "emoji", emoji: "🥚💥" });
+      } else if (act === "milk") {
+        particles.push({ x, y: y - 55, vx: 0, vy: -0.6, life: 45, type: "emoji", emoji: "🍌🥛" });
+      } else if (act === "sikhye") {
+        particles.push({ x, y: y - 55, vx: 0, vy: -0.6, life: 45, type: "emoji", emoji: "🥤🧊" });
+      } else if (act === "fan") {
+        particles.push({ x, y: y - 55, vx: 0.3, vy: -0.5, life: 45, type: "emoji", emoji: "🪭💨" });
+      } else if (act === "scrub") {
+        particles.push({ x, y: y - 50, vx: 0, vy: -0.5, life: 40, type: "emoji", emoji: "🧼✨" });
+        for (let i = 0; i < 10; i++) {
+          particles.push({
+            x: x + (Math.random() - 0.5) * 40,
+            y: y + (Math.random() - 0.5) * 30,
+            vx: (Math.random() - 0.5) * 1.5,
+            vy: -1 - Math.random(),
+            life: 30,
+            type: "bubble"
+          });
+        }
+      }
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (document.activeElement === chatInput || document.activeElement === nicknameInput) return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        triggerJump();
+        return;
+      }
+      keys[e.key.toLowerCase()] = true;
+    });
+    window.addEventListener("keyup", (e) => {
+      keys[e.key.toLowerCase()] = false;
+    });
+
+    function isInZone(x, y, z) {
+      return x > z.x && x < z.x + z.w && y > z.y && y < z.y + z.h;
+    }
+
+    function isOnScrubBed(x, y) {
+      return ZONES.scrubBeds.some(bed => isInZone(x, y, bed));
+    }
+
+    function getSecretRoomAt(x, y) {
+      return SECRET_ROOMS.find(r => isInZone(x, y, r)) || null;
+    }
+
+    function getOtherCountInRoom(room) {
+      return Object.values(players).filter(p => p.id !== myId && isInZone(p.x, p.y, room)).length;
+    }
+
+    function getTotalCountInRoom(room) {
+      const others = getOtherCountInRoom(room);
+      const iAmHere = isInZone(me.x, me.y, room) ? 1 : 0;
+      return others + iAmHere;
+    }
+
+    let lastSync = 0;
+    function updateState() {
+      if (loginScreen.style.display !== "none") return;
+
+      let vx = 0, vy = 0;
+      const speed = 3.8;
+
+      if (keys["arrowup"] || keys["w"]) vy -= 1;
+      if (keys["arrowdown"] || keys["s"]) vy += 1;
+      if (keys["arrowleft"] || keys["a"]) vx -= 1;
+      if (keys["arrowright"] || keys["d"]) vx += 1;
+
+      if (vx !== 0 || vy !== 0) {
+        const len = Math.hypot(vx, vy);
+        vx /= len;
+        vy /= len;
+      } else if (Math.hypot(joyVec.x, joyVec.y) > 0.1) {
+        vx = joyVec.x;
+        vy = joyVec.y;
+      }
+
+      const moving = vx !== 0 || vy !== 0;
+      if (moving) {
+        const prevRoom = getSecretRoomAt(me.x, me.y);
+        const nextX = Math.max(50, Math.min(WORLD_W - 50, me.x + vx * speed));
+        const nextY = Math.max(120, Math.min(WORLD_H - 50, me.y + vy * speed));
+        const nextRoom = getSecretRoomAt(nextX, nextY);
+
+        if (nextRoom && (!prevRoom || prevRoom.id !== nextRoom.id)) {
+          const otherCount = getOtherCountInRoom(nextRoom);
+          if (otherCount >= MAX_SECRET_ROOM_USERS) {
+            const now = Date.now();
+            if (lastFullAlertRoomId !== nextRoom.id || now - lastFullAlertTime > 2200) {
+              lastFullAlertRoomId = nextRoom.id;
+              lastFullAlertTime = now;
+              appendSystemChat(`${nextRoom.emoji} ${nextRoom.name}은 정원(${MAX_SECRET_ROOM_USERS}/${MAX_SECRET_ROOM_USERS}명)이 꽉 찼어요!`);
+            }
+          } else {
+            me.x = nextX;
+            me.y = nextY;
+          }
+        } else {
+          me.x = nextX;
+          me.y = nextY;
+        }
+      }
+
+      let jumping = false;
+      if (me.z > 0 || me.vz !== 0) {
+        jumping = true;
+        me.z += me.vz;
+        me.vz -= 0.48;
+        if (me.z <= 0) {
+          me.z = 0;
+          me.vz = 0;
+        }
+      }
+
+      const currentRoom = getSecretRoomAt(me.x, me.y);
+      const currentRoomId = currentRoom ? currentRoom.id : "public";
+      if (currentRoomId !== prevRoomId) {
+        prevRoomId = currentRoomId;
+        me.roomId = currentRoomId;
+        chatInput.placeholder = currentRoom
+          ? `${currentRoom.name} 멤버한테만 속닥속닥...`
+          : "전체 목욕탕에 말 걸기...";
+        renderFilteredChats();
+        if (onlineMode && db) {
+          update(ref(db, `bathhouse/players/${myId}`), {
+            roomId: currentRoomId,
+            lastActive: Date.now()
+          }).catch(() => {});
+        }
+      }
+
+      if (currentRoom) {
+        const cnt = getTotalCountInRoom(currentRoom);
+        zoneBadge.textContent = `${currentRoom.emoji} ${currentRoom.name} (${cnt}/${MAX_SECRET_ROOM_USERS}명)`;
+      } else if (isInZone(me.x, me.y, ZONES.hotBath)) {
+        zoneBadge.textContent = "♨️ 대온탕 (42°C)";
+      } else if (isInZone(me.x, me.y, ZONES.coldBath)) {
+        zoneBadge.textContent = "❄️ 냉탕 (14°C)";
+      } else if (isOnScrubBed(me.x, me.y)) {
+        zoneBadge.textContent = "🧼 때밀이 베드 (눕기 중)";
+      } else {
+        zoneBadge.textContent = "♨️ 아챗 남녀공용목욕탕";
+      }
+
+      const now = Date.now();
+      if ((moving || jumping) && onlineMode && db && now - lastSync > 65) {
+        lastSync = now;
+        me.lastActive = now;
+        update(ref(db, `bathhouse/players/${myId}`), {
+          x: Math.round(me.x),
+          y: Math.round(me.y),
+          z: Math.round(me.z * 10) / 10,
+          roomId: currentRoomId,
+          lastActive: now
+        }).catch(() => {});
+      }
+    }
+
+    function drawMap() {
+      ctx.fillStyle = "#f2efe9";
+      ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+      ctx.strokeStyle = "#e2ddd5";
+      ctx.lineWidth = 1;
+      const tileSize = 40;
+      for (let x = 0; x <= WORLD_W; x += tileSize) {
+        ctx.beginPath(); ctx.moveTo(x, 80); ctx.lineTo(x, WORLD_H); ctx.stroke();
+      }
+      for (let y = 80; y <= WORLD_H; y += tileSize) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(WORLD_W, y); ctx.stroke();
+      }
+
+      ctx.fillStyle = "#d8e2dc";
+      ctx.fillRect(0, 0, WORLD_W, 95);
+      ctx.fillStyle = "#b7c9c1";
+      ctx.fillRect(0, 90, WORLD_W, 8);
+
+      ctx.fillStyle = "#a8dadc";
+      ctx.fillRect(410, 12, 240, 70);
+      ctx.fillStyle = "#457b9d";
+      ctx.beginPath();
+      ctx.moveTo(450, 82); ctx.lineTo(530, 24); ctx.lineTo(610, 82);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.moveTo(506, 42); ctx.lineTo(530, 24); ctx.lineTo(554, 42); ctx.lineTo(540, 46); ctx.lineTo(530, 40); ctx.lineTo(520, 46);
+      ctx.fill();
+
+      drawBathPool(ZONES.hotBath, "#ff8fa3", "#ffb3c1", "#ff4d6d");
+      drawBathPool(ZONES.coldBath, "#4cc9f0", "#90e0ef", "#0096c7");
+
+      SECRET_ROOMS.forEach(room => drawSecretRoomBase(room));
+
+      ZONES.scrubBeds.forEach((bed, idx) => {
+        ctx.fillStyle = "#6bcb77";
+        ctx.beginPath();
+        ctx.roundRect(bed.x, bed.y, bed.w, bed.h, 12);
+        ctx.fill();
+        ctx.strokeStyle = "#3d9950";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.fillStyle = "#a3e635";
+        ctx.beginPath();
+        ctx.roundRect(bed.x + 8, bed.y + 12, 18, bed.h - 24, 6);
+        ctx.fill();
+
+        ctx.fillStyle = "#3d9950";
+        ctx.font = "bold 11.5px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`때밀이 베드 ${idx + 1} (눕기)`, bed.x + bed.w / 2, bed.y + bed.h + 18);
+      });
+
+      const s = ZONES.snackArea;
+      ctx.fillStyle = "#deb887";
+      ctx.beginPath();
+      ctx.roundRect(s.x, s.y, s.w, s.h, 16);
+      ctx.fill();
+      ctx.strokeStyle = "#b08968";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      ctx.strokeStyle = "#cfa574";
+      ctx.lineWidth = 2;
+      for (let py = s.y + 32; py < s.y + s.h; py += 32) {
+        ctx.beginPath(); ctx.moveTo(s.x + 8, py); ctx.lineTo(s.x + s.w - 8, py); ctx.stroke();
+      }
+      ctx.fillStyle = "#6f4e37";
+      ctx.font = "bold 14px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(s.label, s.x + s.w / 2, s.y - 10);
+
+      drawBucket(145, 230);
+      drawBucket(575, 400);
+    }
+
+    function drawSecretRoomBase(room) {
+      ctx.fillStyle = room.floorColor;
+      ctx.beginPath();
+      ctx.roundRect(room.x, room.y, room.w, room.h, 20);
+      ctx.fill();
+
+      ctx.strokeStyle = room.wallColor;
+      ctx.lineWidth = 9;
+      ctx.beginPath();
+      ctx.roundRect(room.x, room.y, room.w, room.h, 20);
+      ctx.stroke();
+
+      ctx.fillStyle = room.wallColor;
+      ctx.fillRect(room.doorX - 32, room.y + room.h - 6, 64, 10);
+      ctx.fillStyle = "#334155";
+      ctx.font = "bold 11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`▼ ${room.name} 입구`, room.doorX, room.y + room.h + 18);
+
+      const cnt = getTotalCountInRoom(room);
+      ctx.fillStyle = room.wallColor;
+      ctx.font = "bold 13px sans-serif";
+      ctx.fillText(`${room.emoji} ${room.name} (${cnt}/${MAX_SECRET_ROOM_USERS})`, room.x + room.w / 2, room.y - 12);
+    }
+
+    function drawSecretRoomCurtain(room, amIInsideThisRoom) {
+      if (amIInsideThisRoom) {
+        ctx.fillStyle = room.tintColor;
+        ctx.beginPath();
+        ctx.roundRect(room.x + 4, room.y + 4, room.w - 8, room.h - 8, 16);
+        ctx.fill();
+        return;
+      }
+
+      ctx.fillStyle = room.curtainColor;
+      ctx.beginPath();
+      ctx.roundRect(room.x + 4, room.y + 4, room.w - 8, room.h - 8, 16);
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.2)";
+      ctx.lineWidth = 2.5;
+      for (let cx = room.x + 26; cx < room.x + room.w - 14; cx += 34) {
+        ctx.beginPath();
+        ctx.moveTo(cx, room.y + 10);
+        ctx.lineTo(cx, room.y + room.h - 10);
+        ctx.stroke();
+      }
+
+      const cnt = getTotalCountInRoom(room);
+      const isFull = cnt >= MAX_SECRET_ROOM_USERS;
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 13px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`${room.emoji} ${room.name} (은밀 별실)`, room.x + room.w / 2, room.y + room.h / 2 - 10);
+
+      ctx.fillStyle = isFull ? "#ff8787" : "#ffd166";
+      ctx.font = "bold 12px sans-serif";
+      ctx.fillText(
+        isFull ? `정원 초과 (${cnt}/${MAX_SECRET_ROOM_USERS})` : `입장 중 ${cnt}/${MAX_SECRET_ROOM_USERS}명`,
+        room.x + room.w / 2,
+        room.y + room.h / 2 + 12
+      );
+    }
+
+    function drawBathPool(zone, borderCol, waterCol, textCol) {
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.roundRect(zone.x - 12, zone.y - 12, zone.w + 24, zone.h + 24, 24);
+      ctx.fill();
+      ctx.strokeStyle = borderCol;
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      ctx.fillStyle = waterCol;
+      ctx.beginPath();
+      ctx.roundRect(zone.x, zone.y, zone.w, zone.h, 16);
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(255,255,255,0.45)";
+      ctx.lineWidth = 2;
+      const waveOffset = Math.sin(Date.now() / 500) * 6;
+      for (let wy = zone.y + 45; wy < zone.y + zone.h - 20; wy += 55) {
+        ctx.beginPath();
+        ctx.moveTo(zone.x + 30 + waveOffset, wy);
+        ctx.quadraticCurveTo(zone.x + zone.w / 2, wy - 8, zone.x + zone.w - 30 - waveOffset, wy);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = textCol;
+      ctx.font = "bold 14px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(zone.label, zone.x + zone.w / 2, zone.y - 18);
+    }
+
+    function drawBucket(x, y) {
+      ctx.fillStyle = "#ffd166";
+      ctx.beginPath();
+      ctx.arc(x, y, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#e09f3e";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    function drawGenderDetails(cx, headY, isFemale, hasSheepTowel) {
+      if (isFemale) {
+        ctx.fillStyle = "#5c3a21";
+        ctx.beginPath();
+        ctx.arc(cx - 18, headY + 2, 5.5, 0, Math.PI * 2);
+        ctx.arc(cx + 18, headY + 2, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (!hasSheepTowel) {
+          ctx.fillStyle = "#ff758f";
+          ctx.beginPath();
+          ctx.arc(cx + 11, headY - 12, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else {
+        if (!hasSheepTowel) {
+          ctx.fillStyle = "#2b2d42";
+          ctx.beginPath();
+          ctx.arc(cx, headY - 3, 17.2, Math.PI * 1.08, Math.PI * 1.92);
+          ctx.fill();
+        }
+      }
+    }
+
+    function drawCharacter(p, isMe, myCurrentRoomId) {
+      const isFemale = p.gender === "F";
+      const inHot = isInZone(p.x, p.y, ZONES.hotBath);
+      const inCold = isInZone(p.x, p.y, ZONES.coldBath);
+      const inRoom = getSecretRoomAt(p.x, p.y);
+      const jumpH = p.z || 0;
+      const inWater = (inHot || inCold) && jumpH < 4;
+      const isLying = isOnScrubBed(p.x, p.y) && jumpH < 3;
+
+      const shakeX = inCold ? Math.sin(Date.now() / 35) * 2.5 : 0;
+      const bobY = isLying ? 0 : Math.sin(Date.now() / 180 + p.x * 0.05) * 2;
+
+      const cx = p.x + shakeX;
+      const cy = p.y + bobY - jumpH;
+
+      ctx.save();
+
+      if (isLying) {
+        ctx.save();
+        ctx.translate(cx, cy + 4);
+        ctx.rotate(-Math.PI / 2);
+
+        ctx.fillStyle = "#ffe5d0";
+        ctx.fillRect(-9, 8, 6, 12);
+        ctx.fillRect(3, 8, 6, 12);
+
+        ctx.beginPath();
+        ctx.roundRect(-13, -8, 26, 20, 8);
+        ctx.fill();
+
+        ctx.fillStyle = p.towelColor || "#ffffff";
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 1.5;
+        if (isFemale) {
+          ctx.beginPath();
+          ctx.roundRect(-13.5, -7, 27, 18, 5);
+          ctx.fill(); ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.roundRect(-13.5, 3, 27, 9, 4);
+          ctx.fill(); ctx.stroke();
+        }
+
+        ctx.fillStyle = "#ffe5d0";
+        ctx.beginPath();
+        ctx.arc(0, -22, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#e6ccb2";
+        ctx.stroke();
+
+        drawGenderDetails(0, -22, isFemale, p.hasSheepTowel !== false);
+
+        if (p.hasSheepTowel !== false) {
+          ctx.fillStyle = p.towelColor || "#ffffff";
+          ctx.strokeStyle = "#94a3b8";
+          ctx.beginPath(); ctx.arc(-15, -28, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(15, -28, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.roundRect(-14, -38, 28, 8, 4); ctx.fill(); ctx.stroke();
+        }
+
+        ctx.strokeStyle = "#2b2d42";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(-8, -23); ctx.lineTo(-5, -20); ctx.lineTo(-2, -23);
+        ctx.moveTo(2, -23); ctx.lineTo(5, -20); ctx.lineTo(8, -23);
+        ctx.stroke();
+
+        ctx.restore();
+      } else {
+        if (!inWater) {
+          const shadowScale = Math.max(0.55, 1 - jumpH / 120);
+          ctx.fillStyle = "rgba(0,0,0,0.16)";
+          ctx.beginPath();
+          ctx.ellipse(cx, p.y + 22, 16 * shadowScale, 7 * shadowScale, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#ffe5d0";
+          ctx.fillRect(cx - 9, cy + 8, 6, 12);
+          ctx.fillRect(cx + 3, cy + 8, 6, 12);
+
+          ctx.fillStyle = "#ffe5d0";
+          ctx.beginPath();
+          ctx.roundRect(cx - 13, cy - 8, 26, 20, 8);
+          ctx.fill();
+
+          ctx.fillStyle = p.towelColor || "#ffffff";
+          ctx.strokeStyle = isFemale ? "#f783ac" : "#74c0fc";
+          ctx.lineWidth = 1.8;
+          if (isFemale) {
+            ctx.beginPath();
+            ctx.roundRect(cx - 14, cy - 7, 28, 18, 5);
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#ff8fab";
+            ctx.beginPath();
+            ctx.arc(cx + 9, cy - 6, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.beginPath();
+            ctx.roundRect(cx - 13.5, cy + 3, 27, 9, 4);
+            ctx.fill(); ctx.stroke();
+          }
+        }
+
+        const headY = inWater ? cy - 12 : cy - 22;
+        drawGenderDetails(cx, headY, isFemale, p.hasSheepTowel !== false);
+
+        ctx.fillStyle = inHot ? "#ffd6cc" : (inCold ? "#e0fbfc" : (inRoom ? "#ffdfb8" : "#ffe5d0"));
+        ctx.beginPath();
+        ctx.arc(cx, headY, 17, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#e6ccb2";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        if (isFemale) {
+          ctx.fillStyle = "#5c3a21";
+          ctx.beginPath();
+          ctx.arc(cx - 17, headY + 3, 5, 0, Math.PI * 2);
+          ctx.arc(cx + 17, headY + 3, 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (p.hasSheepTowel !== false) {
+          const tCol = p.towelColor || "#ffffff";
+          ctx.fillStyle = tCol;
+          ctx.strokeStyle = "#94a3b8";
+          ctx.lineWidth = 1.5;
+
+          ctx.beginPath(); ctx.arc(cx - 16, headY - 6, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx + 16, headY - 6, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath();
+          ctx.roundRect(cx - 15, headY - 17, 30, 8, 4);
+          ctx.fill(); ctx.stroke();
+        } else if (!isFemale) {
+          ctx.fillStyle = "#2b2d42";
+          ctx.beginPath();
+          ctx.arc(cx, headY - 1, 17, Math.PI * 1.12, Math.PI * 1.88);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = "#2b2d42";
+        ctx.beginPath();
+        ctx.arc(cx - 6, headY - 1, 2.2, 0, Math.PI * 2);
+        ctx.arc(cx + 6, headY - 1, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (isFemale) {
+          ctx.strokeStyle = "#2b2d42";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(cx - 8, headY - 2); ctx.lineTo(cx - 10, headY - 4);
+          ctx.moveTo(cx + 8, headY - 2); ctx.lineTo(cx + 10, headY - 4);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = (inHot || inRoom || isFemale) ? "rgba(255, 77, 109, 0.58)" : "rgba(255, 143, 163, 0.35)";
+        ctx.beginPath();
+        ctx.ellipse(cx - 10, headY + 3, 3.8, 2.2, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx + 10, headY + 3, 3.8, 2.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "#2b2d42";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        if (inCold) {
+          ctx.moveTo(cx - 4, headY + 6);
+          ctx.lineTo(cx - 2, headY + 4);
+          ctx.lineTo(cx, headY + 6);
+          ctx.lineTo(cx + 2, headY + 4);
+          ctx.lineTo(cx + 4, headY + 6);
+        } else {
+          ctx.arc(cx, headY + 4, 3.5, 0.1 * Math.PI, 0.9 * Math.PI);
+        }
+        ctx.stroke();
+
+        if (inWater) {
+          ctx.strokeStyle = "rgba(255,255,255,0.85)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(cx, headY + 13, 18, 5, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      const genderSymbol = isFemale ? "♀" : "♂";
+      const label = `${p.name || "유저"} ${genderSymbol}`;
+      ctx.font = "bold 12px sans-serif";
+      const textW = ctx.measureText(label).width;
+      const headTopY = isLying ? cy - 16 : (inWater ? cy - 29 : cy - 39);
+      const tagY = isLying ? cy + 26 : (inWater ? cy + 16 : p.y + 34 - jumpH);
+
+      ctx.fillStyle = isMe
+        ? (isFemale ? "rgba(233, 30, 99, 0.9)" : "rgba(25, 118, 210, 0.92)")
+        : (isFemale ? "rgba(136, 19, 55, 0.84)" : "rgba(30, 58, 138, 0.84)");
+      ctx.beginPath();
+      ctx.roundRect(cx - textW / 2 - 7, tagY - 11, textW + 14, 17, 8);
+      ctx.fill();
+
+      ctx.fillStyle = isFemale ? "#ffe3ec" : "#d0ebff";
+      ctx.textAlign = "center";
+      ctx.fillText(label, cx, tagY + 2);
+
+      const msgChannel = p.msgRoomId || "public";
+      if (p.msg && Date.now() - p.msgTime < 7000 && msgChannel === myCurrentRoomId) {
+        drawSpeechBubble(cx, headTopY - 10, p.msg);
+      }
+
+      ctx.restore();
+    }
+
+    function drawSpeechBubble(x, y, text) {
+      ctx.font = "600 13px sans-serif";
+      const paddingX = 12;
+      const maxW = 190;
+      const measuredW = Math.min(maxW, ctx.measureText(text).width);
+      const boxW = Math.max(44, measuredW + paddingX * 2);
+      const boxH = 30;
+      const bx = x - boxW / 2;
+      const by = y - boxH;
+
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = "#333333";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, boxW, boxH, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(x - 5, by + boxH);
+      ctx.lineTo(x, by + boxH + 6);
+      ctx.lineTo(x + 5, by + boxH);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#111111";
+      ctx.textAlign = "center";
+      let displayStr = text;
+      if (ctx.measureText(displayStr).width > maxW) {
+        while (ctx.measureText(displayStr + "…").width > maxW && displayStr.length > 0) {
+          displayStr = displayStr.slice(0, -1);
+        }
+        displayStr += "…";
+      }
+      ctx.fillText(displayStr, x, by + 19);
+    }
+
+    const renderedActions = {};
+    function loop() {
+      updateState();
+
+      const dpr = window.devicePixelRatio || 1;
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+      const cam = getCameraTransform();
+      ctx.scale(cam.scale, cam.scale);
+      ctx.translate(-cam.x, -cam.y);
+
+      drawMap();
+
+      const myRoom = loginScreen.style.display === "none" ? getSecretRoomAt(me.x, me.y) : null;
+      const myCurrentRoomId = myRoom ? myRoom.id : "public";
+
+      const allPlayers = { ...players };
+      if (loginScreen.style.display === "none") {
+        allPlayers[myId] = me;
+      }
+
+      const sortedList = Object.values(allPlayers).sort((a, b) => a.y - b.y);
+      sortedList.forEach(p => {
+        if (p.id !== myId && p.action && p.actionTime && renderedActions[p.id] !== p.actionTime) {
+          renderedActions[p.id] = p.actionTime;
+          if (Date.now() - p.actionTime < 2000) {
+            spawnActionParticles(p.x, p.y - (p.z || 0), p.action);
+          }
+        }
+        drawCharacter(p, p.id === myId, myCurrentRoomId);
+      });
+
+      SECRET_ROOMS.forEach(room => {
+        const amIInside = myRoom && myRoom.id === room.id;
+        drawSecretRoomCurtain(room, amIInside);
+      });
+
+      if (loginScreen.style.display === "none" && myRoom) {
+        drawCharacter(me, true, myCurrentRoomId);
+      }
+
+      steamBubbles.forEach(s => {
+        s.y += s.vy;
+        if (s.y < 155) {
+          s.y = 410;
+          s.x = 180 + Math.random() * 370;
+        }
+        ctx.fillStyle = `rgba(255, 255, 255, ${s.alpha})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.life--;
+        if (pt.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        if (pt.type === "water") {
+          ctx.fillStyle = "#38bdf8";
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (pt.type === "bubble") {
+          ctx.strokeStyle = "#ffffff";
+          ctx.fillStyle = "rgba(255,255,255,0.5)";
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 5, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+        } else if (pt.type === "emoji") {
+          ctx.font = "22px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(pt.emoji, pt.x, pt.y);
+        }
+      }
+
+      ctx.restore();
+      requestAnimationFrame(loop);
+    }
+    loop();
+  </script>
+</body>
+</html>
